@@ -189,7 +189,9 @@ sentence, not a new lane file.
 See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: every guardrail change
 needs an eval case, and `python3 evals/run.py` must stay green.
 
-MIT licensed.
+MIT licensed. [CHANGELOG.md](CHANGELOG.md) records what shipped;
+[SECURITY.md](SECURITY.md) says how to report a hole in a guardrail, and what
+this tool deliberately does not defend against.
 
 ## 中文说明
 

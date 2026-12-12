@@ -134,4 +134,4 @@ fastlane 成熟、庞大、能跑整条 CI。你需要那个就用那个。
 
 看 [CONTRIBUTING.md](CONTRIBUTING.md)。一句话版本：改护栏必须配一条 eval，`python3 evals/run.py` 必须全绿。
 
-MIT 协议。
+MIT 协议。变更记录看 [CHANGELOG.md](CHANGELOG.md)；护栏漏洞怎么报、以及本工具明确不防什么，看 [SECURITY.md](SECURITY.md)。
