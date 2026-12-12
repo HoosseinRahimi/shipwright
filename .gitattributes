@@ -1,0 +1,2 @@
+*.svg text eol=lf
+*.p8 -diff -merge -text

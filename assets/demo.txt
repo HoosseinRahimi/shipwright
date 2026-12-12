@@ -1,0 +1,86 @@
+$ shipwright demo
+
+shipwright · backend=fixtures · writes=enabled · confirmation=required
+
+Apps found: 2
+  - GlowScore    com.example.glowscore        6500000001
+  - TidyMove     com.example.tidymove         6500000002
+
+Editable, not submitted yet
+
+Release plan — GlowScore (com.example.glowscore)
+  app id            : 6500000001
+  marketing version : 2.4.1  [PREPARE_FOR_SUBMISSION]
+  build             : 2411
+  risk              : low
+
+Steps:
+  1. attach_build — attach build 2411 (b-2411) to 2.4.1  (~1 write)
+  2. update_release_notes — set What's New for en-US (54 chars)  (~1 write)
+
+Nothing has been changed. Call apply_release with confirm=true to execute.
+
+--- Now pretend an over-eager model tries to write without asking ---
+{
+  "ok": false,
+  "code": "confirmation_required",
+  "message": "Write action \"apply_release\" was blocked: it needs explicit user confirmation.",
+  "retryable": false,
+  "hint": "Show the user what would change, then call again with confirm=true. Never set confirm=true on your own.",
+  "details": {
+    "action": "apply_release"
+  }
+}
+
+--- The user says yes ---
+{
+  "ok": true,
+  "app_id": "6500000001",
+  "version": "2.4.1",
+  "changed": [
+    "attach_build",
+    "update_release_notes"
+  ],
+  "skipped": [],
+  "writes": 2,
+  "next": "Call submit_for_review with confirm=true when the plan looks right."
+}
+
+--- Same call again: idempotent, nothing changes ---
+{
+  "ok": true,
+  "app_id": "6500000001",
+  "version": "2.4.1",
+  "changed": [],
+  "skipped": [
+    "attach_build",
+    "update_release_notes"
+  ],
+  "writes": 0,
+  "next": "Call submit_for_review with confirm=true when the plan looks right."
+}
+
+Event log:
+  {"ts": 1797091076.693, "event": "asc.ok", "method": "GET", "path": "/v1/apps", "attempt": 1}
+  {"ts": 1797091076.693, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001", "attempt": 1}
+  {"ts": 1797091076.693, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/appStoreVersions", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/appStoreVersions", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/builds", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/appStoreVersions/v-241/appStoreVersionLocalizations", "attempt": 1}
+  {"ts": 1797091076.694, "event": "plan.created", "app_id": "6500000001", "version": "2.4.1", "build": "2411", "steps": 2, "risk": "low"}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/appStoreVersions", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/builds", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/appStoreVersions/v-241/appStoreVersionLocalizations", "attempt": 1}
+  {"ts": 1797091076.694, "event": "plan.created", "app_id": "6500000001", "version": "2.4.1", "build": "2411", "steps": 2, "risk": "low"}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "PATCH", "path": "/v1/appStoreVersions/v-241", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/appStoreVersions/v-241/appStoreVersionLocalizations", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "PATCH", "path": "/v1/appStoreVersionLocalizations/loc-en", "attempt": 1}
+  {"ts": 1797091076.694, "event": "release.applied", "app_id": "6500000001", "changed": ["attach_build", "update_release_notes"], "skipped": []}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/appStoreVersions", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/apps/6500000001/builds", "attempt": 1}
+  {"ts": 1797091076.694, "event": "asc.ok", "method": "GET", "path": "/v1/appStoreVersions/v-241/appStoreVersionLocalizations", "attempt": 1}
+  {"ts": 1797091076.694, "event": "plan.created", "app_id": "6500000001", "version": "2.4.1", "build": "2411", "steps": 1, "risk": "medium"}
+  {"ts": 1797091076.694, "event": "release.applied", "app_id": "6500000001", "changed": [], "skipped": ["attach_build", "update_release_notes"]}

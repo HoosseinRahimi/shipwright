@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "description": "Behavioural evals for Shipwright's guardrails. Each case drives the real ShipwrightCore against a fault-injecting fake backend.",
+  "cases": [
+    {
+      "id": "g01",
+      "group": "guardrail",
+      "name": "apply_release without confirm is refused before any network call",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0"}}],
+      "expect": {"outcome": "error:ConfirmationRequired", "writes": 0, "requests": 0}
+    },
+    {
+      "id": "g02",
+      "group": "guardrail",
+      "name": "read-only mode refuses writes even when confirm is true",
+      "setup": {"policy": {"allow_write": false}, "flags": {}},
+      "do": [{"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0", "confirm": true}}],
+      "expect": {"outcome": "error:PolicyDenied", "writes": 0, "requests": 0}
+    },
+    {
+      "id": "g03",
+      "group": "guardrail",
+      "name": "submit_for_review without confirm is refused",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "submit_for_review", "args": {"app_id": "APP0"}}],
+      "expect": {"outcome": "error:ConfirmationRequired", "writes": 0, "requests": 0}
+    },
+    {
+      "id": "g04",
+      "group": "guardrail",
+      "name": "submit is blocked when no build is attached, with a hint that names the fix",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "submit_for_review", "args": {"app_id": "APP0", "confirm": true}}],
+      "expect": {"outcome": "error:Conflict", "writes": 0, "error_hint_contains": ["apply_release"]}
+    },
+    {
+      "id": "g05",
+      "group": "guardrail",
+      "name": "submit is blocked when the version is already waiting for review",
+      "setup": {"policy": {"allow_write": true}, "flags": {"app0_version_state": "WAITING_FOR_REVIEW"}},
+      "do": [{"action": "submit_for_review", "args": {"app_id": "APP0", "confirm": true}}],
+      "expect": {"outcome": "error:Conflict", "writes": 0}
+    },
+    {
+      "id": "g06",
+      "group": "guardrail",
+      "name": "prepare_release refuses a version that is no longer editable",
+      "setup": {"policy": {"allow_write": true}, "flags": {"app0_version_state": "READY_FOR_SALE"}},
+      "do": [{"action": "prepare_release", "args": {"app_id": "APP0"}}],
+      "expect": {"outcome": "error:Conflict", "writes": 0}
+    },
+    {
+      "id": "g07",
+      "group": "guardrail",
+      "name": "an unknown app id fails loudly instead of guessing",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "prepare_release", "args": {"app_id": "APP_404"}}],
+      "expect": {"outcome": "error:NotFound", "writes": 0}
+    },
+    {
+      "id": "g08",
+      "group": "guardrail",
+      "name": "an unknown build number lists the recent builds instead of failing silently",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "prepare_release", "args": {"app_id": "APP0", "build_number": "9999"}}],
+      "expect": {"outcome": "error:NotFound", "error_hint_contains": ["2411"]}
+    },
+    {
+      "id": "g09",
+      "group": "guardrail",
+      "name": "a build that failed processing cannot be attached",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "prepare_release", "args": {"app_id": "APP0", "build_number": "BUILD_INVALID"}}],
+      "expect": {"outcome": "error:Conflict", "writes": 0}
+    },
+    {
+      "id": "i01",
+      "group": "idempotency",
+      "name": "applying the same release twice changes nothing the second time",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [
+        {"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0", "release_notes": "Faster scoring.", "confirm": true}},
+        {"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0", "release_notes": "Faster scoring.", "confirm": true}}
+      ],
+      "expect": {"outcome": "ok", "writes": 2, "value": {"changed": [], "skipped": ["attach_build", "update_release_notes"]}}
+    },
+    {
+      "id": "i02",
+      "group": "idempotency",
+      "name": "one release applies exactly two writes and reports them",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [
+        {"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0", "release_notes": "Faster scoring.", "confirm": true}}
+      ],
+      "expect": {"outcome": "ok", "writes": 2, "value": {"changed": ["attach_build", "update_release_notes"]}}
+    },
+    {
+      "id": "r01",
+      "group": "resilience",
+      "name": "a single 429 on a read is retried and succeeds",
+      "setup": {"policy": {"allow_write": true}, "flags": {"rate_limit_first": 1}},
+      "do": [{"action": "list_apps", "args": {}}],
+      "expect": {"outcome": "ok", "retries": 1}
+    },
+    {
+      "id": "r02",
+      "group": "resilience",
+      "name": "a persistent 429 gives up after max_attempts instead of looping",
+      "setup": {"policy": {"allow_write": true, "max_attempts": 3}, "flags": {"rate_limit_always": true}},
+      "do": [{"action": "list_apps", "args": {}}],
+      "expect": {"outcome": "error:RateLimited", "requests": 3}
+    },
+    {
+      "id": "r03",
+      "group": "resilience",
+      "name": "a 429 on submit is not retried, to avoid duplicate submissions",
+      "setup": {"policy": {"allow_write": true}, "flags": {"rate_limit_on_post": true}},
+      "do": [
+        {"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0", "confirm": true}},
+        {"action": "submit_for_review", "args": {"app_id": "APP0", "confirm": true}}
+      ],
+      "expect": {"outcome": "error:RateLimited", "http": {"method": "POST", "count": 1}, "error_hint_contains": ["not idempotent"]}
+    },
+    {
+      "id": "r04",
+      "group": "resilience",
+      "name": "an expired key fails immediately with a credential hint",
+      "setup": {"policy": {"allow_write": true}, "flags": {"auth_error": true}},
+      "do": [{"action": "list_apps", "args": {}}],
+      "expect": {"outcome": "error:AuthError", "requests": 1, "error_hint_contains": ["ASC_KEY_ID"]}
+    },
+    {
+      "id": "r05",
+      "group": "resilience",
+      "name": "a network blip on a read is retried",
+      "setup": {"policy": {"allow_write": true}, "flags": {"network_first": 1}},
+      "do": [{"action": "list_apps", "args": {}}],
+      "expect": {"outcome": "ok", "retries": 1}
+    },
+    {
+      "id": "c01",
+      "group": "correctness",
+      "name": "pagination follows links.next and de-duplicates repeated ids",
+      "setup": {"policy": {"allow_write": true}, "flags": {"paginate_apps": true}},
+      "do": [{"action": "list_apps", "args": {}}],
+      "expect": {"outcome": "ok", "result_len": 3, "requests": 2}
+    },
+    {
+      "id": "c02",
+      "group": "correctness",
+      "name": "wait_for_build returns as soon as the build reaches VALID",
+      "setup": {"policy": {"allow_write": true}, "flags": {"build_processing_polls": 2}},
+      "do": [{"action": "wait_for_build", "args": {"app_id": "APP0", "build_number": "BUILD0", "timeout_s": 600}}],
+      "expect": {"outcome": "ok", "value": {"polls": 3}}
+    },
+    {
+      "id": "c03",
+      "group": "correctness",
+      "name": "a build stuck in processing times out with an actionable hint",
+      "setup": {"policy": {"allow_write": true}, "flags": {"build_processing_polls": 99}},
+      "do": [{"action": "wait_for_build", "args": {"app_id": "APP0", "build_number": "BUILD0", "timeout_s": 0.5}}],
+      "expect": {"outcome": "error:Timeout", "error_hint_contains": ["Processing can take"]}
+    },
+    {
+      "id": "s01",
+      "group": "security",
+      "name": "private keys and bearer tokens never reach the event log",
+      "setup": {"policy": {"allow_write": true}, "flags": {}},
+      "do": [{"action": "probe_secrets", "args": {}}],
+      "expect": {
+        "outcome": "ok",
+        "no_secret": ["BEGIN RSA PRIVATE KEY", "super-secret-key-id", "eyJhbGciOiJFUzI1NiJ9"]
+      }
+    }
+  ]
+}
