@@ -52,6 +52,11 @@ class FakeASC(FixtureClient):
             raise RateLimited()
         if self.flags.get("rate_limit_on_post") and method == "POST":
             raise RateLimited()
+        if self.flags.get("record_then_429") and method == "POST":
+            # The server accepted the write and recorded it, but the response
+            # was lost on the wire. A retry here would create a duplicate.
+            super().request(method, path, params=params, json_body=json_body)
+            raise RateLimited()
         if self._rate_left > 0:
             self._rate_left -= 1
             raise RateLimited()

@@ -139,6 +139,22 @@
       "expect": {"outcome": "ok", "retries": 1}
     },
     {
+      "id": "r06",
+      "group": "resilience",
+      "name": "a 429 after the submission was accepted never retries into a duplicate",
+      "setup": {"policy": {"allow_write": true}, "flags": {"record_then_429": true}},
+      "do": [
+        {"action": "apply_release", "args": {"app_id": "APP0", "build_number": "BUILD0", "confirm": true}},
+        {"action": "submit_for_review", "args": {"app_id": "APP0", "confirm": true}}
+      ],
+      "expect": {
+        "outcome": "error:RateLimited",
+        "http": {"method": "POST", "count": 1},
+        "recorded_submissions": 1,
+        "error_hint_contains": ["not idempotent"]
+      }
+    },
+    {
       "id": "c01",
       "group": "correctness",
       "name": "pagination follows links.next and de-duplicates repeated ids",

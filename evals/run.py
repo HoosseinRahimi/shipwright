@@ -133,6 +133,10 @@ def _check(expect, outcome, result, error, fake: FakeASC, core, log: EventLog) -
 
     if "writes" in expect and fake.write_count != expect["writes"]:
         failures.append(f"writes {fake.write_count} != {expect['writes']}")
+    if "recorded_submissions" in expect:
+        recorded = len(fake.state["submissions"])
+        if recorded != expect["recorded_submissions"]:
+            failures.append(f"recorded submissions {recorded} != {expect['recorded_submissions']}")
     if "requests" in expect and fake.count() != expect["requests"]:
         failures.append(f"requests {fake.count()} != {expect['requests']}")
     if "retries" in expect and core.counters["retries"] != expect["retries"]:
