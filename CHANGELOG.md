@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Eval `r06`: a 429 that lands after the submission was accepted on the server is
+  never retried. The assertion proves the fake backend recorded exactly one
+  submission, so a retry that double-ships would fail the case.
+
 ### Planned
 
 - Screenshot and preview sync from a local directory

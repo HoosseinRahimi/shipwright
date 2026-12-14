@@ -7,7 +7,7 @@
 <p>
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-blue">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="evals" src="https://img.shields.io/badge/evals-20%2F20-brightgreen">
+  <img alt="evals" src="https://img.shields.io/badge/evals-21%2F21-brightgreen">
   <img alt="protocol" src="https://img.shields.io/badge/MCP-server-8a2be2">
 </div>
 
@@ -143,7 +143,7 @@ Two more properties that matter in practice:
 
 ## Evals
 
-Twenty behavioural cases drive the real core against a fake backend that fails in
+Twenty-one behavioural cases drive the real core against a fake backend that fails in
 the annoying ways: 429s, dead networks, expired keys, builds stuck in processing,
 paginated responses with duplicate ids.
 
@@ -158,10 +158,10 @@ PYTHONPATH=src python3 evals/run.py
 [PASS] r03  a 429 on submit is not retried, to avoid duplicate submissions       7 req
 [PASS] s01  private keys and bearer tokens never reach the event log             0 req
 
-20/20 passed
+21/21 passed
 ```
 
-They cover five groups: guardrails (9), idempotency (2), resilience (5),
+They cover five groups: guardrails (9), idempotency (2), resilience (6),
 correctness (3), security (1). The report is written to `evals/report.json`, so CI
 can diff behaviour between commits. Adding a case is one JSON object — see
 [`evals/cases.json`](evals/cases.json) and [`docs/guardrails.md`](docs/guardrails.md).
